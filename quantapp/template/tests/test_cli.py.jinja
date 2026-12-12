@@ -1,0 +1,45 @@
+"""The command line is a thin adapter over the service (Chapters 5 and 13)."""
+
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from {{ package_name }}.cli import app
+from tests.conftest import growing_prices
+
+runner = CliRunner()
+RANGE = ["--start", "2026-03-02T00:00:00Z", "--end", "2026-04-11T00:00:00Z"]
+
+
+@pytest.fixture
+def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    prices = growing_prices(40)
+    frame = prices.rename("price").rename_axis("timestamp").reset_index()
+    frame.to_csv(tmp_path / "AAPL.csv", index=False)
+    monkeypatch.setenv("QUANTAPP_DATA_DIR", str(tmp_path))
+    return tmp_path
+
+
+def test_analyze_prints_a_result(data_dir: Path) -> None:
+    result = runner.invoke(app, ["analyze", "--symbol", "AAPL", *RANGE])
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)["observations"] == 39
+
+
+def test_window_must_be_at_least_two(data_dir: Path) -> None:
+    result = runner.invoke(app, ["analyze", "--symbol", "AAPL", "--window", "1", *RANGE])
+    assert result.exit_code != 0
+
+
+def test_naive_start_is_rejected(data_dir: Path) -> None:
+    args = ["analyze", "--symbol", "AAPL", "--start", "2026-03-02", "--end", "2026-04-11T00:00:00Z"]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 1
+
+
+def test_missing_symbol_is_a_clean_error(data_dir: Path) -> None:
+    result = runner.invoke(app, ["analyze", "--symbol", "MSFT", *RANGE])
+    assert result.exit_code == 1

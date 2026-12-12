@@ -1,0 +1,26 @@
+"""The application service: one use case, no transport (Chapter 13)."""
+
+from dataclasses import dataclass
+
+from {{ package_name }}.analytics import annualized_volatility
+from {{ package_name }}.models import AnalysisRequest, AnalysisResult
+from {{ package_name }}.provenance import stable_fingerprint
+from {{ package_name }}.repository import PriceRepository
+
+
+@dataclass(frozen=True)
+class AnalyticsService:
+    repository: PriceRepository
+
+    def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        prices = self.repository.load_prices(request.symbol, request.start, request.end)
+        returns = prices.pct_change().dropna()
+        payload: dict[str, str | int | float] = {
+            "symbol": request.symbol,
+            "observations": len(returns),
+            "mean_return": float(returns.mean()),
+            "volatility": annualized_volatility(prices, window=request.window),
+        }
+        return AnalysisResult.model_validate(
+            {**payload, "fingerprint": stable_fingerprint(payload)}
+        )

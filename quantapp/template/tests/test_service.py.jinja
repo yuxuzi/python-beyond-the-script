@@ -1,0 +1,48 @@
+"""The service is tested with the in-memory repository: no files, milliseconds (Chapter 13)."""
+
+from datetime import timedelta
+
+import pytest
+
+from {{ package_name }}.errors import MissingDataError
+from {{ package_name }}.models import AnalysisRequest
+from {{ package_name }}.repository import InMemoryPriceRepository
+from {{ package_name }}.service import AnalyticsService
+from tests.conftest import START, growing_prices
+
+
+def make_service() -> AnalyticsService:
+    return AnalyticsService(InMemoryPriceRepository({"AAPL": growing_prices(40)}))
+
+
+def request(window: int = 20, days: int = 40) -> AnalysisRequest:
+    return AnalysisRequest(
+        symbol="AAPL", window=window, start=START, end=START + timedelta(days=days)
+    )
+
+
+def test_analysis_of_steady_growth() -> None:
+    result = make_service().analyze(request())
+
+    assert result.symbol == "AAPL"
+    assert result.observations == 39
+    assert result.mean_return == pytest.approx(0.01)
+    assert result.volatility == pytest.approx(0.0, abs=1e-12)
+
+
+def test_same_inputs_give_the_same_fingerprint() -> None:
+    assert (
+        make_service().analyze(request()).fingerprint
+        == make_service().analyze(request()).fingerprint
+    )
+
+
+def test_too_short_a_range_is_missing_data() -> None:
+    with pytest.raises(MissingDataError):
+        make_service().analyze(request(days=10))
+
+
+def test_unknown_symbol_is_missing_data() -> None:
+    service = AnalyticsService(InMemoryPriceRepository({}))
+    with pytest.raises(MissingDataError):
+        service.analyze(request())

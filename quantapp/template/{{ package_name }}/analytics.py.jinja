@@ -1,0 +1,23 @@
+"""Pure calculations: no files, no settings, no printing (Chapters 3, 7 and 13)."""
+
+from collections.abc import Sequence
+from itertools import pairwise
+
+import pandas as pd
+
+from {{ package_name }}.errors import MissingDataError
+
+TRADING_DAYS_PER_YEAR = 252
+
+
+def calculate_returns(prices: Sequence[float]) -> list[float]:
+    """Simple returns between consecutive prices."""
+    return [current / previous - 1 for previous, current in pairwise(prices)]
+
+
+def annualized_volatility(prices: pd.Series, *, window: int) -> float:
+    """Annualized volatility of the last ``window`` daily returns."""
+    returns = prices.pct_change().dropna()
+    if len(returns) < window:
+        raise MissingDataError(f"need {window} returns, got {len(returns)}")
+    return float(returns.rolling(window).std().iloc[-1] * TRADING_DAYS_PER_YEAR**0.5)

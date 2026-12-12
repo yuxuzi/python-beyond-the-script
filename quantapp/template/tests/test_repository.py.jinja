@@ -1,0 +1,26 @@
+"""The file repository reads one CSV per symbol and filters by time (Chapter 3)."""
+
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+
+from {{ package_name }}.errors import MissingDataError
+from {{ package_name }}.repository import FilePriceRepository
+from tests.conftest import START
+
+
+def test_reads_and_filters_by_time(tmp_path: Path) -> None:
+    (tmp_path / "AAPL.csv").write_text(
+        "timestamp,price\n"
+        "2026-03-03T21:00:00+00:00,101\n"
+        "2026-03-02T21:00:00+00:00,100\n"
+        "2026-03-05T21:00:00+00:00,103\n"
+    )
+    prices = FilePriceRepository(tmp_path).load_prices("AAPL", START, START + timedelta(days=3))
+    assert list(prices) == [100.0, 101.0]
+
+
+def test_missing_file_is_missing_data(tmp_path: Path) -> None:
+    with pytest.raises(MissingDataError):
+        FilePriceRepository(tmp_path).load_prices("AAPL", START, START + timedelta(days=3))

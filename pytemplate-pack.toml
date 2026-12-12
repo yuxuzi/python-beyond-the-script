@@ -1,0 +1,7 @@
+contract = 1
+id = "python-beyond-the-script"
+name = "Python Beyond the Script"
+description = "QuantApp, the running example of the book Python Beyond the Script: a typed command-line app and a layered FastAPI service, each with tests, CI, and the book's chapter map."
+version = "1.0.0"
+categories = ["quant", "web"]
+keywords = ["book", "quantapp", "fastapi", "typer", "pandas", "pydantic", "uv", "production", "teaching"]

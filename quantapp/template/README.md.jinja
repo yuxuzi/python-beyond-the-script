@@ -1,0 +1,39 @@
+# {{ project_name }}
+
+QuantApp is the running example of the book *Python Beyond the Script: From Pythonic Code to
+Production Applications, with uv and pytemplate-uv*. This project is its finished command-line form:
+typed models, pure analytics, a repository boundary, typed settings, an application service, and a
+thin Typer adapter, with tests for each.
+
+## Run it
+
+```bash
+uv sync
+uv run pytest
+uv run {{ project_name }} analyze --symbol AAPL \
+    --start 2026-01-01T00:00:00Z --end 2026-05-01T00:00:00Z
+```
+
+Prices are read from `data/<SYMBOL>.csv` (columns `timestamp` and `price`). The two files in
+`data/` are made-up sample prices, not market data. Set `QUANTAPP_DATA_DIR` to read another folder.
+
+## Where each piece comes from
+
+| Module | Holds | Chapter |
+|---|---|---|
+| `models.py` | `Trade`, `Side`, `AnalysisRequest`, `AnalysisResult` | 2, 13 |
+| `analytics.py` | returns and annualized volatility | 3, 13 |
+| `repository.py` | `PriceRepository`, file and in-memory repositories | 3, 8 |
+| `config.py` | the `Settings` class | 6 |
+| `provenance.py` | canonical JSON and fingerprints | 10 |
+| `service.py` | `AnalyticsService` | 13 |
+| `cli.py` | the command-line adapter | 5, 13 |
+
+## Checks
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy {{ package_name }} tests
+uv run pytest
+```

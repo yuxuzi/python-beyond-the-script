@@ -1,0 +1,42 @@
+"""Settings defaults are safe, and production refuses unsafe values."""
+
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from {{ package_name }}.bootstrap.settings import (
+    Settings,
+)
+
+PRODUCTION: dict[str, Any] = {
+    "_env_file": None,
+    "ENVIRONMENT": "production",
+    "ALLOWED_HOSTS": ["api.example.com"],
+}
+
+
+def test_defaults_deny_wildcard_hosts_and_origins() -> None:
+    settings = Settings(_env_file=None)
+
+    assert "*" not in settings.ALLOWED_HOSTS
+    assert settings.CORS_ORIGINS == []
+
+
+def test_complete_production_settings_are_accepted() -> None:
+    assert Settings(**PRODUCTION).ENVIRONMENT == "production"
+
+
+@pytest.mark.parametrize(
+    ("override", "message"),
+    [
+        ({"ALLOWED_HOSTS": ["*"]}, "ALLOWED_HOSTS"),
+        ({"ALLOWED_HOSTS": ["localhost"]}, "ALLOWED_HOSTS"),
+        ({"CORS_ORIGINS": ["*"]}, "CORS_ORIGINS"),
+        ({"CORS_ORIGINS": ["http://localhost:3000"]}, "CORS_ORIGINS"),
+        ({"DEBUG": True}, "DEBUG"),
+    ],
+)
+def test_production_refuses_unsafe_values(override: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        Settings(**(PRODUCTION | override))

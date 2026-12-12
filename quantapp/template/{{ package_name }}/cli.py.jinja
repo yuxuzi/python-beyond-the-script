@@ -1,0 +1,48 @@
+"""The command-line adapter: parse text, build a request, call the service (Chapters 5 and 13)."""
+
+from datetime import datetime
+from typing import Annotated
+
+import typer
+from pydantic import ValidationError
+
+from {{ package_name }}.config import Settings
+from {{ package_name }}.errors import QuantAppError
+from {{ package_name }}.models import AnalysisRequest
+from {{ package_name }}.repository import FilePriceRepository
+from {{ package_name }}.service import AnalyticsService
+
+app = typer.Typer(help="QuantApp market-data analysis.", no_args_is_help=True)
+
+
+@app.callback()
+def cli() -> None:
+    """QuantApp market-data analysis."""
+
+
+@app.command()
+def analyze(
+    symbol: Annotated[str, typer.Option(help="Ticker to analyze.")],
+    start: Annotated[datetime, typer.Option(help="Start time, with a UTC offset.")],
+    end: Annotated[datetime, typer.Option(help="End time, with a UTC offset.")],
+    window: Annotated[int, typer.Option(min=2, help="Rolling window in days.")] = 20,
+) -> None:
+    """Analyze one symbol over a time range."""
+    settings = Settings()
+    service = AnalyticsService(FilePriceRepository(settings.data_dir))
+    try:
+        request = AnalysisRequest(symbol=symbol, window=window, start=start, end=end)
+        result = service.analyze(request)
+    except (ValidationError, QuantAppError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(result.model_dump_json(indent=2))
+
+
+def main() -> None:
+    """Run the command-line interface."""
+    app()
+
+
+if __name__ == "__main__":
+    main()

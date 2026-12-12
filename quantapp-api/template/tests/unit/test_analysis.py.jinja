@@ -1,0 +1,50 @@
+"""The analysis use case, tested with an in-memory repository (Chapters 13 and 15)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pandas as pd
+import pytest
+
+from {{ package_name }}.application.analysis import AnalyticsService
+from {{ package_name }}.domain.analysis import AnalysisQuery, MissingDataError, annualized_volatility
+from {{ package_name }}.domain.errors import InvalidValueError
+from {{ package_name }}.infrastructure.prices import InMemoryPriceRepository
+
+START = datetime(2026, 3, 2, tzinfo=UTC)
+
+
+def growing_prices(days: int) -> pd.Series:
+    index = pd.DatetimeIndex([START + timedelta(days=i) for i in range(days)])
+    return pd.Series([100 * 1.01**i for i in range(days)], index=index)
+
+
+def query(days: int = 40) -> AnalysisQuery:
+    return AnalysisQuery(symbol="AAPL", window=20, start=START, end=START + timedelta(days=days))
+
+
+def test_volatility_of_constant_growth_is_zero() -> None:
+    assert annualized_volatility(growing_prices(30), window=20) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_volatility_needs_enough_data() -> None:
+    with pytest.raises(MissingDataError):
+        annualized_volatility(pd.Series([100.0, 101.0]), window=20)
+
+
+def test_query_refuses_naive_times() -> None:
+    with pytest.raises(InvalidValueError):
+        AnalysisQuery(symbol="AAPL", window=20, start=datetime(2026, 3, 2), end=START)
+
+
+def test_service_analyzes_steady_growth() -> None:
+    service = AnalyticsService(InMemoryPriceRepository({"AAPL": growing_prices(40)}))
+    result = service.analyze(query())
+
+    assert result.observations == 39
+    assert result.mean_return == pytest.approx(0.01)
+    assert result.fingerprint == service.analyze(query()).fingerprint
+
+
+def test_unknown_symbol_is_missing_data() -> None:
+    with pytest.raises(MissingDataError):
+        AnalyticsService(InMemoryPriceRepository({})).analyze(query())

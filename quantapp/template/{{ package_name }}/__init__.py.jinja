@@ -1,0 +1,18 @@
+"""QuantApp, the running example of *Python Beyond the Script*."""
+
+from {{ package_name }}.analytics import annualized_volatility, calculate_returns
+from {{ package_name }}.errors import MissingDataError, QuantAppError
+from {{ package_name }}.models import AnalysisRequest, AnalysisResult, Side, Trade
+from {{ package_name }}.service import AnalyticsService
+
+__all__ = [
+    "AnalysisRequest",
+    "AnalysisResult",
+    "AnalyticsService",
+    "MissingDataError",
+    "QuantAppError",
+    "Side",
+    "Trade",
+    "annualized_volatility",
+    "calculate_returns",
+]

@@ -1,0 +1,94 @@
+# {{ project_name }}
+
+QuantApp as a service: the running example of the book *Python Beyond the Script: From Pythonic
+Code to Production Applications, with uv and pytemplate-uv*, in the layered form of Chapters 13 to
+16. It is the project `pytemplate-uv create -p fastapi -c container` generates, with the book's
+analysis use case added:
+
+| Layer | File | Chapter |
+|---|---|---|
+| Domain | `domain/analysis.py`: the query, the result, volatility, fingerprints | 10, 13 |
+| Port | `domain/ports.py`: `PriceRepository` | 3, 13 |
+| Use case | `application/analysis.py`: `AnalyticsService` | 13 |
+| Adapters | `infrastructure/prices.py`: file and in-memory repositories | 3, 8 |
+| HTTP | `api/routers/analysis.py`: `POST /api/v1/analysis` | 14 |
+
+```bash
+uv sync
+uv run pytest
+uv run {{ package_name }} serve --reload
+curl -s -X POST http://127.0.0.1:8000/api/v1/analysis -H 'Content-Type: application/json' \
+  -d '{"symbol": "AAPL", "start": "2026-01-01T00:00:00Z", "end": "2026-05-01T00:00:00Z"}'
+```
+
+Prices come from `data/<SYMBOL>.csv` (made-up sample prices, not market data); set
+`QUANTAPP_API_DATA_DIR` to read another folder. The `/api/v1/examples` endpoints are the
+generator's own CRUD example, kept as the pattern for a use case with storage.
+
+The rest of this README is the generated one.
+
+A layered FastAPI service with health and readiness endpoints, JSON logs with request IDs, and
+one error envelope.
+It runs locally without any external service.
+
+## Requirements
+
+[uv](https://docs.astral.sh/uv/) is the only tool you need. It installs Python 3.11+
+and every development tool on demand, on Windows, macOS, and Linux.
+
+## Getting started
+
+```bash
+uv sync                                  # create .venv with the dev group
+uv lock                                  # create uv.lock, then commit it
+uv run {{ package_name }} serve --reload   # development server on http://127.0.0.1:8000
+```
+
+Open <http://127.0.0.1:8000/docs> for the interactive API documentation.
+`/health/live` reports that the process is up, and `/health/ready` checks its dependencies.
+
+## Configuration
+
+Settings live in `{{ package_name }}/bootstrap/settings.py`. Override any of them with an
+environment variable prefixed `QUANTAPP_API_`, or copy `.env.example` to `.env` for
+local values. `.env` is git-ignored; never commit it.
+
+In production, set `QUANTAPP_API_ENVIRONMENT=production` and the real
+`QUANTAPP_API_ALLOWED_HOSTS`. Startup fails if a production setting is unsafe.
+
+## Development
+
+| Task | Command |
+| --- | --- |
+| Run tests with coverage | `uv run pytest` |
+| Lint | `uv run ruff check .` |
+| Format | `uv run ruff format .` |
+| Type-check | `uv run mypy {{ package_name }}` |
+| Build sdist and wheel | `uv build` |
+| Install git hooks | `uvx pre-commit install` |
+
+## Container
+
+```bash
+docker build -t {{ project_name }} .
+docker run --rm -p 8000:8000 -e QUANTAPP_API_ALLOWED_HOSTS='["localhost"]' {{ project_name }}
+```
+
+Docker is optional: nothing in development or the tests needs it.
+
+## Project layout
+
+```
+{{ package_name }}/
+  api/             # HTTP: routers, request/response schemas, dependencies, errors, middleware
+  application/     # use cases (services) that orchestrate the domain through ports
+  domain/          # entities, rules, errors, and ports (Protocols); no framework imports
+  infrastructure/  # adapters implementing the ports
+  bootstrap/       # settings, logging, the service container, create_app()
+tests/unit/        # domain, use cases, and adapters in isolation
+tests/integration/ # real request paths through the application
+```
+
+## License
+
+MIT — Your Name <your@email.com>

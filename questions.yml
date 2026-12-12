@@ -1,0 +1,21 @@
+# Settings and questions of this pack. Add questions rather than renaming them, so
+# request files that answer by name keep working.
+profile:
+  type: str
+  help: Project profile
+  choices:
+    - quantapp
+    - quantapp-api
+project_name:
+  type: str
+  help: Lowercase project slug
+  validator: "{% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}Use a lowercase slug beginning with a letter.{% endif %}"
+package_name:
+  type: str
+  help: Importable Python package name
+  default: "{{ project_name | lower | replace('-', '_') }}"
+components:
+  type: str
+  multiselect: true
+  choices: []
+  default: []

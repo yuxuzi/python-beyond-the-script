@@ -1,0 +1,12 @@
+contract = 1
+id = "quantapp"
+name = "QuantApp command line"
+description = "The book's QuantApp as a typed Typer command-line app: frozen dataclasses and Pydantic request models, pure pandas analytics, a price repository, typed settings, an application service, fingerprints, and tests for each, with sample price files."
+version = "1"
+kind = "cli"
+status = "stable"
+questions = []
+lifecycle_commands = ["uv sync", "uv run ruff check .", "uv run ruff format --check .", "uv run mypy {package} tests", "uv run pytest", "uv build"]
+supported_python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+dependencies = ["typer", "pandas", "pydantic", "pydantic-settings"]
+security_posture = "No secrets, network access, or services are needed. Prices are read from local CSV files named by symbol; the symbol is validated against a strict pattern before it is used in a file name. Settings come from QUANTAPP_ environment variables or a git-ignored .env file. The sample prices are made up. The checks do not scan dependencies or code for security problems."

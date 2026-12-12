@@ -1,0 +1,65 @@
+"""Shared fixtures: isolated settings, a service container, and HTTP clients.
+
+Nothing here touches the network, a real identity provider, or a shared database.
+"""
+
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from {{ package_name }}.bootstrap.app import create_app
+from {{ package_name }}.bootstrap.container import (
+    Container,
+    build_container,
+)
+from {{ package_name }}.bootstrap.settings import Settings
+
+ROOT = Path(__file__).resolve().parents[1]
+ALL_SCOPES = ("examples:read", "examples:write", "jobs")
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Settings:
+    """Settings for one test, ignoring `.env` and the process environment's defaults."""
+    return Settings(
+        _env_file=None,
+        ENVIRONMENT="test",
+        LOG_FORMAT="text",
+    )
+
+
+@pytest.fixture
+async def container(
+    settings: Settings,
+) -> AsyncIterator[Container]:
+    """The real container."""
+    built = build_container(settings)
+    yield built
+    for close in reversed(built.shutdown):
+        await close()
+
+
+@pytest.fixture
+def auth_headers() -> dict[str, str]:
+    """Credentials with every scope; empty because this service has no auth."""
+    return {}
+
+
+@pytest.fixture
+async def client(container: Container, auth_headers: dict[str, str]) -> AsyncIterator[AsyncClient]:
+    """An HTTP client calling the real application in process."""
+    transport = ASGITransport(app=create_app(container.settings, container))
+    async with AsyncClient(
+        transport=transport, base_url="http://localhost", headers=auth_headers
+    ) as http:
+        yield http
+
+
+@pytest.fixture
+async def anonymous(container: Container) -> AsyncIterator[AsyncClient]:
+    """An HTTP client without credentials."""
+    transport = ASGITransport(app=create_app(container.settings, container))
+    async with AsyncClient(transport=transport, base_url="http://localhost") as http:
+        yield http

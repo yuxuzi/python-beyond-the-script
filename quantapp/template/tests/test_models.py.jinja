@@ -1,0 +1,30 @@
+"""Validation lives in the request model, so every adapter enforces it (Chapter 13)."""
+
+from datetime import datetime, timedelta
+
+import pytest
+from pydantic import ValidationError
+
+from {{ package_name }}.models import AnalysisRequest, Side, Trade
+from tests.conftest import START
+
+
+def test_request_rejects_naive_times() -> None:
+    with pytest.raises(ValidationError):
+        AnalysisRequest(symbol="AAPL", start=datetime(2026, 3, 2), end=START)
+
+
+def test_request_rejects_an_empty_range() -> None:
+    with pytest.raises(ValidationError, match="start must be before end"):
+        AnalysisRequest(symbol="AAPL", start=START, end=START)
+
+
+def test_request_rejects_a_lowercase_symbol() -> None:
+    with pytest.raises(ValidationError):
+        AnalysisRequest(symbol="aapl", start=START, end=START + timedelta(days=1))
+
+
+def test_trade_is_immutable() -> None:
+    trade = Trade("AAPL", Side.BUY, 187.2, 100, START)
+    with pytest.raises(AttributeError):
+        trade.price = 0.0  # type: ignore[misc]

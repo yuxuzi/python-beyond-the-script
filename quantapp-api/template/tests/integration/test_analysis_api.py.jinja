@@ -1,0 +1,45 @@
+"""POST /api/v1/analysis through the real application, with prices from the sample files."""
+
+from pathlib import Path
+
+import pytest
+from httpx import AsyncClient
+
+from {{ package_name }}.bootstrap.settings import Settings
+
+ANALYSIS = "/api/v1/analysis"
+BODY = {
+    "symbol": "AAPL",
+    "window": 20,
+    "start": "2026-01-01T00:00:00Z",
+    "end": "2026-05-01T00:00:00Z",
+}
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def settings() -> Settings:
+    return Settings(_env_file=None, ENVIRONMENT="test", LOG_FORMAT="text", DATA_DIR=ROOT / "data")
+
+
+async def test_analysis_of_the_sample_prices(client: AsyncClient) -> None:
+    response = await client.post(ANALYSIS, json=BODY)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["symbol"] == "AAPL"
+    assert body["observations"] == 79
+    assert len(body["fingerprint"]) == 64
+
+
+async def test_unknown_symbol_is_404(client: AsyncClient) -> None:
+    response = await client.post(ANALYSIS, json={**BODY, "symbol": "ZZZ"})
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "MISSING_DATA"
+
+
+async def test_naive_time_is_422(client: AsyncClient) -> None:
+    response = await client.post(ANALYSIS, json={**BODY, "start": "2026-01-01T00:00:00"})
+
+    assert response.status_code == 422
