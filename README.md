@@ -67,8 +67,10 @@ That command runs the generated projects' code, so run it on a machine you trust
 *Python Beyond the Script* follows one analytical script, QuantApp, as it grows into a tested,
 configured, observable, and deployable application: Pythonic design, project layout with uv,
 settings and validation, data pipelines with pandas and DuckDB, time and reproducibility,
-concurrency, a layered FastAPI service, testing and logging, and CI and containers. It is available
-on Amazon in Kindle and paperback editions.
+concurrency, a layered FastAPI service, testing and logging, and CI and containers.
+
+The second edition is available on Amazon in Kindle and paperback editions:
+[find it on Amazon](https://www.amazon.com/s?k=Python+Beyond+the+Script+Leo+Liu).
 
 ## License
 
