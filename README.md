@@ -70,7 +70,7 @@ settings and validation, data pipelines with pandas and DuckDB, time and reprodu
 concurrency, a layered FastAPI service, testing and logging, and CI and containers.
 
 The second edition is available on Amazon in Kindle and paperback editions:
-[find it on Amazon](https://www.amazon.com/s?k=Python+Beyond+the+Script+Leo+Liu).
+[Python Beyond the Script on Amazon](https://www.amazon.com/dp/B0HVYJZWWT).
 
 ## License
 
